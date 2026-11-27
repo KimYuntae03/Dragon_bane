@@ -4226,7 +4226,9 @@ MonoBehaviour:
   - {fileID: 1573794312}
   - {fileID: 514878068}
   - {fileID: 287180316}
-  petItemData: []
+  petItemData:
+  - {fileID: 11400000, guid: 95edacc96f0844d881bc7758a72dce61, type: 2}
+  - {fileID: 11400000, guid: e75616c255de41a59ac6ec90a732dbe2, type: 2}
 --- !u!4 &650174337
 Transform:
   m_ObjectHideFlags: 0

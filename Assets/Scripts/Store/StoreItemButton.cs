@@ -30,7 +30,7 @@ public class StoreItemButton : MonoBehaviour
 
         // 기본 가격 표시
         if (priceText != null)
-            priceText.text = itemData.Price.ToString();
+            priceText.text = FormatGold(itemData.Price);
 
         CheckOwnedItem();
     }
@@ -62,9 +62,16 @@ public class StoreItemButton : MonoBehaviour
                 );
         }
 
+        else if (itemData.ItemType == StoreItemType.Pet)
+        {
+            isOwned =
+                PlayerInventoryManager.Instance.HasPet(itemData.ItemId);
+        }
+
         // 건틀릿 / 로브
         if (itemData.ItemType == StoreItemType.Gauntlet ||
-            itemData.ItemType == StoreItemType.Robe)
+            itemData.ItemType == StoreItemType.Robe ||
+            itemData.ItemType == StoreItemType.Pet)
         {
             if (isOwned)
             {
@@ -85,7 +92,7 @@ public class StoreItemButton : MonoBehaviour
             else
             {
                 if (priceText != null)
-                    priceText.text = itemData.Price.ToString();
+                    priceText.text = FormatGold(itemData.Price);
 
                 if (goldIcon != null)
                     goldIcon.SetActive(true);
@@ -102,7 +109,7 @@ public class StoreItemButton : MonoBehaviour
         else if (itemData.ItemType == StoreItemType.Potion)
         {
             if (priceText != null)
-                priceText.text = itemData.Price.ToString();
+                priceText.text = FormatGold(itemData.Price);
 
             if (goldIcon != null)
                 goldIcon.SetActive(true);
@@ -122,5 +129,10 @@ public class StoreItemButton : MonoBehaviour
             return;
 
         purchaseManager.OpenPurchasePopup(itemData);
+    }
+
+    private static string FormatGold(int amount)
+    {
+        return amount + "$";
     }
 }

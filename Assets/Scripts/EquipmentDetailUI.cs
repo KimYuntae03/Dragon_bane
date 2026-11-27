@@ -38,13 +38,21 @@ public class EquipmentDetailUI : MonoBehaviour
         if (itemImage != null)
         {
             itemImage.sprite = data.ItemIcon;
+            itemImage.preserveAspect = data.ItemType == StoreItemType.Pet;
             itemImage.enabled = true;
         }
 
 
         // 아이템 이름
         if (itemNameText != null)
-            itemNameText.text = data.ItemName;
+        {
+            itemNameText.enableAutoSizing = true;
+            itemNameText.fontSizeMin = 18f;
+            itemNameText.fontSizeMax = 40f;
+            itemNameText.textWrappingMode = TextWrappingModes.NoWrap;
+            itemNameText.text = data.ItemName +
+                (IsEquipped(data) ? " (EQUIPPED)" : "");
+        }
 
 
         // 아이템 설명
@@ -192,6 +200,42 @@ public class EquipmentDetailUI : MonoBehaviour
 
                 break;
         }
+
+        UpdateEquipButton(data);
+    }
+
+    private bool IsEquipped(StoreItemData data)
+    {
+        PlayerInventoryManager inventory = PlayerInventoryManager.Instance;
+        if (data == null || inventory == null)
+            return false;
+
+        switch (data.ItemType)
+        {
+            case StoreItemType.Gauntlet:
+                return inventory.EquippedGauntletId == data.ItemId;
+            case StoreItemType.Robe:
+                return inventory.EquippedRobeId == data.ItemId;
+            case StoreItemType.Pet:
+                return inventory.IsPetEquipped(data.ItemId);
+            default:
+                return false;
+        }
+    }
+
+    private void UpdateEquipButton(StoreItemData data)
+    {
+        if (equipButton == null || !equipButton.activeSelf)
+            return;
+
+        Button button = equipButton.GetComponent<Button>();
+        if (button == null)
+            return;
+
+        ColorBlock colors = button.colors;
+        colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 1f);
+        button.colors = colors;
+        button.interactable = !IsEquipped(data);
     }
 
 
@@ -225,6 +269,8 @@ public class EquipmentDetailUI : MonoBehaviour
                 selectedItem.ItemId
             );
         }
+
+        RefreshSelectedItem();
     }
 
     //강화버튼 누르면 호출하는 함수: 강화 팝업을 여는 기능임

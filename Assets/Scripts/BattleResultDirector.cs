@@ -250,6 +250,15 @@ public class BattleResultDirector : MonoBehaviour
 
     private void UpdateRewardTexts()
     {
+        if (expReward != null)
+        {
+            TMP_Text expText =
+                expReward.GetComponentInChildren<TMP_Text>(true);
+
+            if (expText != null)
+                expText.text = $"{StageSelectionManager.LastExperienceReward}<size=70%> EXP</size>";
+        }
+
         if (goldReward != null)
         {
             TMP_Text goldText =

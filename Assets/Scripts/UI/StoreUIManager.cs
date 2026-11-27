@@ -21,7 +21,7 @@ public class StoreUIManager : MonoBehaviour
         if (goldText != null)
         {
             goldText.text =
-                PlayerInventoryManager.Instance.Gold.ToString();
+                PlayerInventoryManager.Instance.Gold + "$";
             
         }
 

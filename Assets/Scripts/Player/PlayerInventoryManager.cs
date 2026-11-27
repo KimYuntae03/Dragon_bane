@@ -35,6 +35,9 @@ public class ItemInventoryData
 public class PlayerInventoryManager : MonoBehaviour
 {
     private const string DefaultGauntletId = "Fire Gauntlet";
+    private const string SaveKey = "DragonBane.Inventory.v1";
+    public const string BlazePetId = "Blaze";
+    public const string BloomPetId = "Bloom";
 
     public static PlayerInventoryManager Instance { get; private set; }
 
@@ -72,6 +75,8 @@ public class PlayerInventoryManager : MonoBehaviour
     [SerializeField]
     private ElementType equippedGauntlet = ElementType.Fire;
 
+    [SerializeField] private string equippedGauntletId = DefaultGauntletId;
+
     [SerializeField]
     private string equippedRobeId = "";
 
@@ -83,6 +88,8 @@ public class PlayerInventoryManager : MonoBehaviour
 
     [SerializeField]
     private StoreItemData equippedRobeData;
+
+    [SerializeField] private int equippedRobeBaseHealthBonus;
 
     [SerializeField]
     private string equippedPetId = "";
@@ -101,6 +108,7 @@ public class PlayerInventoryManager : MonoBehaviour
     public int HealthPotion => healthPotion;
 
     public ElementType EquippedGauntlet => equippedGauntlet;
+    public string EquippedGauntletId => equippedGauntletId;
     public string EquippedRobeId => equippedRobeId;
     public string EquippedPetId => equippedPetId;
 
@@ -138,6 +146,38 @@ public class PlayerInventoryManager : MonoBehaviour
 
     public List<string> OwnedPetIds => ownedPetIds;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetInstance()
+    {
+        Instance = null;
+    }
+
+    [System.Serializable]
+    private class InventorySaveData
+    {
+        public int gold;
+        public int upgradeStone;
+        public List<EquipmentInventoryData> ownedGauntlets;
+        public List<EquipmentInventoryData> ownedRobes;
+        public List<ItemInventoryData> ownedItems;
+        public List<string> ownedPetIds;
+        public ElementType equippedGauntlet;
+        public string equippedGauntletId;
+        public string equippedRobeId;
+        public bool equippedRobeHasElement;
+        public ElementType equippedRobeElement;
+        public int equippedRobeBaseHealthBonus;
+        public string equippedPetId;
+        public int healthPotion;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void EnsureInventoryExists()
+    {
+        if (Instance == null)
+            new GameObject("PlayerData").AddComponent<PlayerInventoryManager>();
+    }
+
 
     private void Awake()
     {
@@ -150,12 +190,83 @@ public class PlayerInventoryManager : MonoBehaviour
 
         Instance = this;
 
+        LoadInventory();
+
         // 씬이 변경되어도 플레이어 데이터 유지
         DontDestroyOnLoad(gameObject);
 
         // 기본 장비: 불 속성 건틀릿은 처음부터 보유한다.
         AddGauntlet(DefaultGauntletId);
-        equippedGauntlet = ElementType.Fire;
+    }
+
+    private void OnApplicationQuit()
+    {
+        SaveInventory();
+    }
+
+    private void SaveInventory()
+    {
+        if (Instance != this)
+            return;
+
+        InventorySaveData data = new InventorySaveData
+        {
+            gold = gold,
+            upgradeStone = upgradeStone,
+            ownedGauntlets = ownedGauntlets,
+            ownedRobes = ownedRobes,
+            ownedItems = ownedItems,
+            ownedPetIds = ownedPetIds,
+            equippedGauntlet = equippedGauntlet,
+            equippedGauntletId = equippedGauntletId,
+            equippedRobeId = equippedRobeId,
+            equippedRobeHasElement = equippedRobeHasElement,
+            equippedRobeElement = equippedRobeElement,
+            equippedRobeBaseHealthBonus = equippedRobeBaseHealthBonus,
+            equippedPetId = equippedPetId,
+            healthPotion = healthPotion
+        };
+
+        PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data));
+        PlayerPrefs.Save();
+    }
+
+    private void LoadInventory()
+    {
+        if (!PlayerPrefs.HasKey(SaveKey))
+            return;
+
+        try
+        {
+            InventorySaveData data = JsonUtility.FromJson<InventorySaveData>(
+                PlayerPrefs.GetString(SaveKey)
+            );
+            if (data == null || data.ownedGauntlets == null ||
+                data.ownedRobes == null || data.ownedItems == null ||
+                data.ownedPetIds == null)
+                throw new System.InvalidOperationException("Inventory data is incomplete.");
+
+            gold = data.gold;
+            upgradeStone = data.upgradeStone;
+            ownedGauntlets = data.ownedGauntlets;
+            ownedRobes = data.ownedRobes;
+            ownedItems = data.ownedItems;
+            ownedPetIds = data.ownedPetIds;
+            equippedGauntlet = data.equippedGauntlet;
+            equippedGauntletId = string.IsNullOrEmpty(data.equippedGauntletId)
+                ? DefaultGauntletId : data.equippedGauntletId;
+            equippedRobeId = data.equippedRobeId ?? "";
+            equippedRobeHasElement = data.equippedRobeHasElement;
+            equippedRobeElement = data.equippedRobeElement;
+            equippedRobeBaseHealthBonus = data.equippedRobeBaseHealthBonus;
+            equippedRobeData = null;
+            equippedPetId = data.equippedPetId ?? "";
+            healthPotion = data.healthPotion;
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogWarning($"Inventory save could not be loaded: {exception.Message}");
+        }
     }
 
 
@@ -181,6 +292,7 @@ public class PlayerInventoryManager : MonoBehaviour
         ownedGauntlets.Add(
             new EquipmentInventoryData(itemId)
         );
+        SaveInventory();
     }
 
 
@@ -220,6 +332,7 @@ public class PlayerInventoryManager : MonoBehaviour
         ownedRobes.Add(
             new EquipmentInventoryData(itemId)
         );
+        SaveInventory();
     }
 
 
@@ -253,6 +366,8 @@ public class PlayerInventoryManager : MonoBehaviour
 
         data.upgradeLevel++;
 
+        SaveInventory();
+
         return true;
     }
 
@@ -276,10 +391,14 @@ public class PlayerInventoryManager : MonoBehaviour
 
     public int GetEquippedRobeHealthBonus()
     {
-        if (equippedRobeData == null)
+        if (string.IsNullOrEmpty(equippedRobeId))
             return 0;
 
-        return GetRobeHealthBonus(equippedRobeData);
+        int baseBonus = equippedRobeData != null
+            ? equippedRobeData.HealthBonus
+            : equippedRobeBaseHealthBonus;
+        return Mathf.RoundToInt(baseBonus *
+            (1f + GetRobeUpgradeLevel(equippedRobeId) * 0.2f));
     }
 
 
@@ -316,6 +435,7 @@ public class PlayerInventoryManager : MonoBehaviour
                 new ItemInventoryData(itemId, amount)
             );
         }
+        SaveInventory();
     }
 
 
@@ -344,6 +464,8 @@ public class PlayerInventoryManager : MonoBehaviour
 
         item.quantity--;
 
+        SaveInventory();
+
         return true;
     }
 
@@ -363,7 +485,10 @@ public class PlayerInventoryManager : MonoBehaviour
     public void AddPet(string itemId)
     {
         if (!ownedPetIds.Contains(itemId))
+        {
             ownedPetIds.Add(itemId);
+            SaveInventory();
+        }
     }
 
 
@@ -380,6 +505,7 @@ public class PlayerInventoryManager : MonoBehaviour
     public void AddGold(int amount)
     {
         gold += Mathf.Max(0, amount);
+        SaveInventory();
     }
 
 
@@ -390,6 +516,7 @@ public class PlayerInventoryManager : MonoBehaviour
             return false;
 
         gold -= amount;
+        SaveInventory();
         return true;
     }
 
@@ -403,6 +530,8 @@ public class PlayerInventoryManager : MonoBehaviour
             return;
 
         equippedGauntlet = elementType;
+        equippedGauntletId = itemId;
+        SaveInventory();
     }
 
 
@@ -421,6 +550,8 @@ public class PlayerInventoryManager : MonoBehaviour
         equippedRobeHasElement = robeData.HasElement;
         equippedRobeElement = robeData.ElementType;
         equippedRobeData = robeData;
+        equippedRobeBaseHealthBonus = robeData.HealthBonus;
+        SaveInventory();
     }
 
     public bool TryGetEquippedRobeElement(
@@ -438,6 +569,12 @@ public class PlayerInventoryManager : MonoBehaviour
             return;
 
         equippedPetId = itemId;
+        SaveInventory();
+    }
+
+    public bool IsPetEquipped(string itemId)
+    {
+        return equippedPetId == itemId && HasPet(itemId);
     }
 
     // 강화에 필요한 강화석이 충분한지 확인
@@ -449,6 +586,7 @@ public class PlayerInventoryManager : MonoBehaviour
     public void AddUpgradeStone(int amount)
     {
         upgradeStone += Mathf.Max(0, amount);
+        SaveInventory();
     }
 
 
@@ -459,6 +597,7 @@ public class PlayerInventoryManager : MonoBehaviour
             return false;
 
         upgradeStone -= amount;
+        SaveInventory();
         return true;
     }
     public bool UpgradeGauntlet(string itemId)
@@ -476,6 +615,8 @@ public class PlayerInventoryManager : MonoBehaviour
             return false;
 
         data.upgradeLevel++;
+
+        SaveInventory();
 
         return true;
     }

@@ -55,6 +55,12 @@ public class StorePurchaseManager : MonoBehaviour
             }
         }
 
+        else if (itemData.ItemType == StoreItemType.Pet &&
+                 PlayerInventoryManager.Instance.HasPet(itemData.ItemId))
+        {
+            return;
+        }
+
 
         selectedItem = itemData;
 
@@ -69,6 +75,13 @@ public class StorePurchaseManager : MonoBehaviour
         if (selectedItem == null ||
             PlayerInventoryManager.Instance == null)
             return;
+
+        if (selectedItem.ItemType == StoreItemType.Pet &&
+            PlayerInventoryManager.Instance.HasPet(selectedItem.ItemId))
+        {
+            ClosePurchasePopup();
+            return;
+        }
 
 
         // 골드 부족 확인
@@ -112,6 +125,11 @@ public class StorePurchaseManager : MonoBehaviour
             PlayerInventoryManager.Instance.AddItem(
                 selectedItem.ItemId
             );
+        }
+
+        else if (selectedItem.ItemType == StoreItemType.Pet)
+        {
+            PlayerInventoryManager.Instance.AddPet(selectedItem.ItemId);
         }
 
 

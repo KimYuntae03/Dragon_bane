@@ -4,6 +4,8 @@ using TMPro;
 
 public class PlayerHealth : MonoBehaviour
 {
+    private const float BloomHealPerSecond = 0.5f;
+
     [Header("Health")]
     [SerializeField] private float maxHealth = 100f;
 
@@ -32,6 +34,7 @@ public class PlayerHealth : MonoBehaviour
 
     private float currentHealth;
     private float baseMaxHealth;
+    private float pendingBloomHeal;
     private bool isDead = false;
     public enum HitType
     {
@@ -53,6 +56,19 @@ public class PlayerHealth : MonoBehaviour
     private void Start()
     {
         ApplyEquippedRobeHealthBonus();
+    }
+
+    private void Update()
+    {
+        PlayerInventoryManager inventory = PlayerInventoryManager.Instance;
+        if (inventory == null ||
+            !inventory.IsPetEquipped(PlayerInventoryManager.BloomPetId))
+        {
+            pendingBloomHeal = 0f;
+            return;
+        }
+
+        RestoreHealth(BloomHealPerSecond * Time.deltaTime, false);
     }
 
     private void ApplyEquippedRobeHealthBonus()
@@ -153,18 +169,41 @@ public class PlayerHealth : MonoBehaviour
 
     public void Heal(float amount)
     {
+        RestoreHealth(amount, true);
+    }
+
+    private void RestoreHealth(float amount, bool showEffect)
+    {
         if (isDead)
             return;
-        
-        if (currentHealth >= maxHealth)
+
+        if (amount <= 0f || currentHealth >= maxHealth)
             return;
 
+        float healthBefore = currentHealth;
         currentHealth += amount;
         currentHealth = Mathf.Clamp(currentHealth, 0f, maxHealth);
 
         UpdateHealthUI();
 
-        if (healVFX != null && healEffectPoint != null) //힐 이펙트 발동
+        if (!showEffect)
+        {
+            pendingBloomHeal += currentHealth - healthBefore;
+            int recoveredPoints = Mathf.FloorToInt(pendingBloomHeal + 0.0001f);
+            if (recoveredPoints > 0)
+            {
+                pendingBloomHeal -= recoveredPoints;
+                DamagePopupSpawner.ShowHeal(
+                    recoveredPoints,
+                    transform.position + Vector3.up * 1.8f
+                );
+            }
+
+            if (currentHealth >= maxHealth)
+                pendingBloomHeal = 0f;
+        }
+
+        if (showEffect && healVFX != null && healEffectPoint != null) //힐 이펙트 발동
         {
             GameObject effect =
                 Instantiate(

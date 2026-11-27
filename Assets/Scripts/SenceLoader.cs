@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class SceneLoader : MonoBehaviour
 {
@@ -9,7 +8,7 @@ public class SceneLoader : MonoBehaviour
         if (UpgradePopupManager.IsUpgradeInProgress)
             return;
 
-        SceneManager.LoadScene("EquipmentScene");
+        SceneFadeTransition.LoadScene("EquipmentScene");
     }
 
     public void LoadStoreScene()
@@ -17,7 +16,7 @@ public class SceneLoader : MonoBehaviour
         if (UpgradePopupManager.IsUpgradeInProgress)
             return;
 
-        SceneManager.LoadScene("StoreScene");
+        SceneFadeTransition.LoadScene("StoreScene");
     }
 
     public void LoadBattleScene()
@@ -25,13 +24,13 @@ public class SceneLoader : MonoBehaviour
         if (UpgradePopupManager.IsUpgradeInProgress)
             return;
 
-        SceneManager.LoadScene("BattleScene");
+        SceneFadeTransition.LoadScene("BattleScene");
     }
     public void ReturnToMainMap()
     {
         if (UpgradePopupManager.IsUpgradeInProgress)
             return;
 
-        SceneManager.LoadScene("Mainmap");
+        SceneFadeTransition.LoadScene("Mainmap");
     }
 }

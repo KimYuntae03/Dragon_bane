@@ -13,12 +13,6 @@ public class DamagePopupSpawner : MonoBehaviour
     private Canvas rootCanvas;
     private Sprite criticalIcon;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Bootstrap()
-    {
-        EnsureInstance();
-    }
-
     public static void ShowDamage(
         int damage,
         Vector3 worldPosition,
@@ -32,46 +26,36 @@ public class DamagePopupSpawner : MonoBehaviour
         spawner.Spawn(damage, worldPosition, showCriticalIcon);
     }
 
+    public static void ShowHeal(int amount, Vector3 worldPosition)
+    {
+        if (amount <= 0)
+            return;
+
+        DamagePopupSpawner spawner = EnsureInstance();
+        if (spawner != null)
+            spawner.Spawn(amount, worldPosition, false, true);
+    }
+
     private static DamagePopupSpawner EnsureInstance()
     {
         if (instance != null)
             return instance;
 
-        Canvas[] canvases = FindObjectsByType<Canvas>(
-            FindObjectsInactive.Include,
-            FindObjectsSortMode.None
+        GameObject layerObject = new GameObject(
+            "DamagePopupLayer",
+            typeof(RectTransform),
+            typeof(Canvas),
+            typeof(DamagePopupSpawner)
         );
 
-        foreach (Canvas canvas in canvases)
-        {
-            if (!canvas.isRootCanvas ||
-                canvas.renderMode != RenderMode.ScreenSpaceOverlay)
-            {
-                continue;
-            }
+        Canvas canvas = layerObject.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = short.MaxValue - 1;
 
-            GameObject layerObject = new GameObject(
-                "DamagePopupLayer",
-                typeof(RectTransform),
-                typeof(DamagePopupSpawner)
-            );
-
-            RectTransform layerRect =
-                layerObject.GetComponent<RectTransform>();
-
-            layerRect.SetParent(canvas.transform, false);
-            layerRect.anchorMin = Vector2.zero;
-            layerRect.anchorMax = Vector2.one;
-            layerRect.offsetMin = Vector2.zero;
-            layerRect.offsetMax = Vector2.zero;
-            layerRect.SetAsLastSibling();
-
-            instance = layerObject.GetComponent<DamagePopupSpawner>();
-            instance.Initialize(canvas, layerRect);
-            return instance;
-        }
-
-        return null;
+        RectTransform layerRect = layerObject.GetComponent<RectTransform>();
+        instance = layerObject.GetComponent<DamagePopupSpawner>();
+        instance.Initialize(canvas, layerRect);
+        return instance;
     }
 
     private void Initialize(Canvas canvas, RectTransform layerRect)
@@ -84,7 +68,8 @@ public class DamagePopupSpawner : MonoBehaviour
     private void Spawn(
         int damage,
         Vector3 worldPosition,
-        bool showCriticalIcon)
+        bool showCriticalIcon,
+        bool isHeal = false)
     {
         if (popupLayer == null || Camera.main == null)
             return;
@@ -110,6 +95,13 @@ public class DamagePopupSpawner : MonoBehaviour
             damage,
             showCriticalIcon
         );
+
+        if (isHeal)
+        {
+            popupObject.name = "HealPopup";
+            damageText.text = $"+{damage}";
+            damageText.color = new Color(0.25f, 1f, 0.35f);
+        }
 
         Image icon = null;
 

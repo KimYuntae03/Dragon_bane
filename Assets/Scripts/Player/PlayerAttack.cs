@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class PlayerAttack : MonoBehaviour
 {
+    private const float BlazeDamageBonusRate = 0.2f;
+
     [SerializeField] private GameObject projectilePrefab;
     [SerializeField] private Transform projectileSpawnPoint;
     [SerializeField] private Transform dragon;
@@ -36,8 +38,14 @@ public class PlayerAttack : MonoBehaviour
         int baseDamage =
             gauntletManager.GetEquippedGauntletDamage();
 
+        PlayerInventoryManager inventory = PlayerInventoryManager.Instance;
+        float petBonusRate = inventory != null &&
+            inventory.IsPetEquipped(PlayerInventoryManager.BlazePetId)
+                ? BlazeDamageBonusRate
+                : 0f;
+
         int boostedBaseDamage = Mathf.RoundToInt(
-            baseDamage * damagePotionMultiplier
+            baseDamage * (damagePotionMultiplier + petBonusRate)
         );
 
         float attackDamage =

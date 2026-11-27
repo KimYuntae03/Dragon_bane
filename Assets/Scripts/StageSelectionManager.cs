@@ -16,6 +16,7 @@ public static class StageSelectionManager
     public static int SelectedStage { get; private set; } = DefaultStage;
     public static int LastGoldReward { get; private set; }
     public static int LastUpgradeStoneReward { get; private set; }
+    public static int LastExperienceReward { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState()
@@ -168,6 +169,7 @@ public static class StageSelectionManager
 
         LastGoldReward = goldReward;
         LastUpgradeStoneReward = stoneReward;
+        LastExperienceReward = RollExperienceReward(SelectedStage, false);
 
         if (PlayerInventoryManager.Instance != null)
         {
@@ -177,6 +179,41 @@ public static class StageSelectionManager
 
         PlayerPrefs.SetInt(clearKey, 1);
         PlayerPrefs.Save();
+    }
+
+    public static void RecordDefeatExperienceReward()
+    {
+        LastExperienceReward = RollExperienceReward(SelectedStage, true);
+    }
+
+    private static int RollExperienceReward(int stageNumber, bool isDefeat)
+    {
+        int minExperience;
+        int maxExperience;
+
+        switch (stageNumber)
+        {
+            case 1:
+                minExperience = 100;
+                maxExperience = 120;
+                break;
+            case 3:
+                minExperience = 300;
+                maxExperience = 360;
+                break;
+            default:
+                minExperience = 200;
+                maxExperience = 240;
+                break;
+        }
+
+        if (isDefeat)
+        {
+            minExperience /= 2;
+            maxExperience /= 2;
+        }
+
+        return Random.Range(minExperience, maxExperience + 1);
     }
 
     private static void GetStageRewards(
@@ -221,8 +258,11 @@ public static class StageSelectionManager
 
     public static void EnterStage(int stageNumber)
     {
+        if (SceneFadeTransition.IsTransitioning)
+            return;
+
         SelectedStage = Mathf.Max(1, stageNumber);
-        SceneManager.LoadScene(BattleSceneName);
+        SceneFadeTransition.LoadScene(BattleSceneName);
     }
 
     private static void ApplySelectedStageDragon()

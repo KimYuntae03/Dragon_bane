@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using TMPro;
 
 public class DefeatResultDirector : MonoBehaviour
 {
@@ -30,6 +31,7 @@ public class DefeatResultDirector : MonoBehaviour
     [SerializeField] private GameObject defeatUI;
     [SerializeField] private CanvasGroup defeatCanvasGroup;
     [SerializeField] private float defeatFadeDuration = 0.6f;
+    [SerializeField] private TMP_Text experienceRewardText;
 
 
     [Header("Defeat Camera")]
@@ -60,6 +62,7 @@ public class DefeatResultDirector : MonoBehaviour
     private IEnumerator DefeatCinematicRoutine()
     {
         isPlayingCinematic = true;
+        StageSelectionManager.RecordDefeatExperienceReward();
 
         // 전투 UI 숨기기
         if (battleUIRoot != null)
@@ -260,6 +263,9 @@ public class DefeatResultDirector : MonoBehaviour
 
 
         defeatUI.SetActive(true);
+
+        if (experienceRewardText != null)
+            experienceRewardText.text = $"{StageSelectionManager.LastExperienceReward}<size=70%> EXP</size>";
 
         defeatCanvasGroup.alpha = 0f;
         defeatCanvasGroup.interactable = false;

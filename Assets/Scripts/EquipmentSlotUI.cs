@@ -35,6 +35,7 @@ public class EquipmentSlotUI : MonoBehaviour
         if (slotImage != null)
         {
             slotImage.sprite = data.ItemIcon;
+            slotImage.preserveAspect = data.ItemType == StoreItemType.Pet;
 
             Color color = slotImage.color;
             color.a = 1f;
