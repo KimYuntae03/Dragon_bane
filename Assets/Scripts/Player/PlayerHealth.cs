@@ -55,6 +55,20 @@ public class PlayerHealth : MonoBehaviour
 
     private void Start()
     {
+        if (PlayerInventoryManager.Instance != null)
+            PlayerInventoryManager.Instance.LevelChanged += OnLevelChanged;
+
+        ApplyEquippedRobeHealthBonus();
+    }
+
+    private void OnDestroy()
+    {
+        if (PlayerInventoryManager.Instance != null)
+            PlayerInventoryManager.Instance.LevelChanged -= OnLevelChanged;
+    }
+
+    private void OnLevelChanged(int newLevel)
+    {
         ApplyEquippedRobeHealthBonus();
     }
 
@@ -74,16 +88,24 @@ public class PlayerHealth : MonoBehaviour
     private void ApplyEquippedRobeHealthBonus()
     {
         int robeHealthBonus = 0;
+        int levelHealthBonus = 0;
 
         if (PlayerInventoryManager.Instance != null)
         {
             robeHealthBonus =
                 PlayerInventoryManager.Instance
                     .GetEquippedRobeHealthBonus();
+            levelHealthBonus = PlayerInventoryManager.Instance.LevelHealthBonus;
         }
 
-        maxHealth = baseMaxHealth + robeHealthBonus;
-        currentHealth = maxHealth;
+        float previousMaxHealth = maxHealth;
+        maxHealth = baseMaxHealth + robeHealthBonus + levelHealthBonus;
+
+        if (!isDead)
+            currentHealth = Mathf.Clamp(
+                currentHealth + maxHealth - previousMaxHealth,
+                0f, maxHealth);
+
         UpdateHealthUI();
     }
 

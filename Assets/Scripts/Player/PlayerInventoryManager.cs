@@ -36,15 +36,25 @@ public class PlayerInventoryManager : MonoBehaviour
 {
     private const string DefaultGauntletId = "Fire Gauntlet";
     private const string SaveKey = "DragonBane.Inventory.v1";
+    private const int MaxPlayerLevel = 10;
+    private const int FirstLevelExperience = 200;
+    private const int ExperienceIncreasePerLevel = 50;
+    private const int DamagePerLevel = 5;
+    private const int HealthPerLevel = 20;
     public const string BlazePetId = "Blaze";
     public const string BloomPetId = "Bloom";
 
     public static PlayerInventoryManager Instance { get; private set; }
+    public event System.Action<int> LevelChanged;
 
 
     [Header("Currency")]
     [SerializeField] private int gold = 0;
     [SerializeField] private int upgradeStone = 0;
+
+    [Header("Progression")]
+    [SerializeField] private int playerLevel = 1;
+    [SerializeField] private int currentExperience;
 
 
     [Header("Owned Gauntlets")]
@@ -106,6 +116,13 @@ public class PlayerInventoryManager : MonoBehaviour
     public int Gold => gold;
     public int UpgradeStone => upgradeStone;
     public int HealthPotion => healthPotion;
+    public int PlayerLevel => playerLevel;
+    public int CurrentExperience => currentExperience;
+    public int LevelDamageBonus => (playerLevel - 1) * DamagePerLevel;
+    public int LevelHealthBonus => (playerLevel - 1) * HealthPerLevel;
+    public int ExperienceToNextLevel => playerLevel >= MaxPlayerLevel
+        ? 0
+        : FirstLevelExperience + (playerLevel - 1) * ExperienceIncreasePerLevel;
 
     public ElementType EquippedGauntlet => equippedGauntlet;
     public string EquippedGauntletId => equippedGauntletId;
@@ -157,6 +174,8 @@ public class PlayerInventoryManager : MonoBehaviour
     {
         public int gold;
         public int upgradeStone;
+        public int playerLevel;
+        public int currentExperience;
         public List<EquipmentInventoryData> ownedGauntlets;
         public List<EquipmentInventoryData> ownedRobes;
         public List<ItemInventoryData> ownedItems;
@@ -213,6 +232,8 @@ public class PlayerInventoryManager : MonoBehaviour
         {
             gold = gold,
             upgradeStone = upgradeStone,
+            playerLevel = playerLevel,
+            currentExperience = currentExperience,
             ownedGauntlets = ownedGauntlets,
             ownedRobes = ownedRobes,
             ownedItems = ownedItems,
@@ -248,6 +269,10 @@ public class PlayerInventoryManager : MonoBehaviour
 
             gold = data.gold;
             upgradeStone = data.upgradeStone;
+            playerLevel = Mathf.Clamp(data.playerLevel == 0 ? 1 : data.playerLevel,
+                1, MaxPlayerLevel);
+            currentExperience = playerLevel >= MaxPlayerLevel
+                ? 0 : Mathf.Max(0, data.currentExperience);
             ownedGauntlets = data.ownedGauntlets;
             ownedRobes = data.ownedRobes;
             ownedItems = data.ownedItems;
@@ -495,6 +520,39 @@ public class PlayerInventoryManager : MonoBehaviour
     // =========================
     // Currency
     // =========================
+
+    public int AddExperience(int amount)
+    {
+        if (amount <= 0 || playerLevel >= MaxPlayerLevel)
+            return 0;
+
+        int remainingCapacity = -currentExperience;
+        for (int level = playerLevel; level < MaxPlayerLevel; level++)
+            remainingCapacity += FirstLevelExperience +
+                (level - 1) * ExperienceIncreasePerLevel;
+
+        int creditedAmount = Mathf.Min(amount, Mathf.Max(0, remainingCapacity));
+
+        int previousLevel = playerLevel;
+        currentExperience += creditedAmount;
+
+        while (playerLevel < MaxPlayerLevel &&
+            currentExperience >= ExperienceToNextLevel)
+        {
+            currentExperience -= ExperienceToNextLevel;
+            playerLevel++;
+        }
+
+        if (playerLevel >= MaxPlayerLevel)
+            currentExperience = 0;
+
+        SaveInventory();
+
+        if (playerLevel != previousLevel)
+            LevelChanged?.Invoke(playerLevel);
+
+        return creditedAmount;
+    }
 
     // 골드가 충분한지 확인
     public bool HasEnoughGold(int amount)

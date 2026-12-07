@@ -169,12 +169,14 @@ public static class StageSelectionManager
 
         LastGoldReward = goldReward;
         LastUpgradeStoneReward = stoneReward;
-        LastExperienceReward = RollExperienceReward(SelectedStage, false);
+        int experienceReward = RollExperienceReward(SelectedStage, false);
+        LastExperienceReward = 0;
 
         if (PlayerInventoryManager.Instance != null)
         {
             PlayerInventoryManager.Instance.AddGold(goldReward);
             PlayerInventoryManager.Instance.AddUpgradeStone(stoneReward);
+            LastExperienceReward = PlayerInventoryManager.Instance.AddExperience(experienceReward);
         }
 
         PlayerPrefs.SetInt(clearKey, 1);
@@ -183,7 +185,11 @@ public static class StageSelectionManager
 
     public static void RecordDefeatExperienceReward()
     {
-        LastExperienceReward = RollExperienceReward(SelectedStage, true);
+        int experienceReward = RollExperienceReward(SelectedStage, true);
+        LastExperienceReward = 0;
+
+        if (PlayerInventoryManager.Instance != null)
+            LastExperienceReward = PlayerInventoryManager.Instance.AddExperience(experienceReward);
     }
 
     private static int RollExperienceReward(int stageNumber, bool isDefeat)

@@ -46,7 +46,7 @@ public class PlayerAttack : MonoBehaviour
 
         int boostedBaseDamage = Mathf.RoundToInt(
             baseDamage * (damagePotionMultiplier + petBonusRate)
-        );
+        ) + (inventory != null ? inventory.LevelDamageBonus : 0);
 
         float attackDamage =
             GetRandomizedDamage(boostedBaseDamage);
