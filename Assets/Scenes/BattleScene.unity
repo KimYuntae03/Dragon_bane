@@ -7342,15 +7342,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInventoryManager
   gold: 10000
   upgradeStone: 10
+  playerLevel: 1
+  currentExperience: 0
   ownedGauntlets: []
   ownedRobes: []
   ownedItems: []
   ownedPetIds: []
   equippedGauntlet: 0
+  equippedGauntletId: Fire Gauntlet
   equippedRobeId: 
   equippedRobeHasElement: 0
   equippedRobeElement: 0
   equippedRobeData: {fileID: 0}
+  equippedRobeBaseHealthBonus: 0
   equippedPetId: 
   healthPotion: 3
 --- !u!4 &850382330
@@ -13135,6 +13139,11 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -13156,9 +13165,11 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &2200000005
 MonoBehaviour:
@@ -13170,7 +13181,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 37fc0bf824d34ffeb6f21fd852c16b65, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloatingOrb
   visualRoot: {fileID: 867550390}
   floatHeight: 0.12

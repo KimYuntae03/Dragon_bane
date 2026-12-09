@@ -342,16 +342,16 @@ public static class StageSelectionManager
         switch (stageNumber)
         {
             case 1:
-                maxHealth = 225f;
+                maxHealth = 400f;
                 attackDamage = 20f;
                 break;
             case 3:
-                maxHealth = 1000f;
-                attackDamage = 50f;
+                maxHealth = 1400f;
+                attackDamage = 55f;
                 break;
             default:
-                maxHealth = 400f;
-                attackDamage = 30f;
+                maxHealth = 750f;
+                attackDamage = 35f;
                 break;
         }
     }
