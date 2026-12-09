@@ -11,7 +11,6 @@ public class BattleResultDirector : MonoBehaviour
     [SerializeField] private Transform dragon;
     [SerializeField] private GameObject battleUIRoot;
     [SerializeField] private PlayerController playerController;
-    [SerializeField] private DragonController dragonController;
 
     [Header("Letterbox UI")]
     [SerializeField] private GameObject letterboxUI;

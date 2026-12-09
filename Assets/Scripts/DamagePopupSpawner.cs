@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,12 +7,14 @@ public class DamagePopupSpawner : MonoBehaviour
 {
     private const string CriticalIconResourcePath =
         "UI/거친 치명타 충격 번쩍임";
+    private const int MaxPooledPopups = 20;
 
     private static DamagePopupSpawner instance;
 
     private RectTransform popupLayer;
     private Canvas rootCanvas;
     private Sprite criticalIcon;
+    private readonly Queue<DamagePopupUI> availablePopups = new Queue<DamagePopupUI>();
 
     public static void ShowDamage(
         int damage,
@@ -71,9 +74,20 @@ public class DamagePopupSpawner : MonoBehaviour
         bool showCriticalIcon,
         bool isHeal = false)
     {
-        if (popupLayer == null || Camera.main == null)
+        Camera worldCamera = Camera.main;
+        if (popupLayer == null || worldCamera == null)
             return;
 
+        DamagePopupUI popupUI = availablePopups.Count > 0
+            ? availablePopups.Dequeue()
+            : CreatePopup();
+
+        popupUI.Show(damage, worldPosition, showCriticalIcon,
+            isHeal, worldCamera);
+    }
+
+    private DamagePopupUI CreatePopup()
+    {
         GameObject popupObject = new GameObject(
             "DamagePopup",
             typeof(RectTransform),
@@ -90,23 +104,9 @@ public class DamagePopupSpawner : MonoBehaviour
         CanvasGroup canvasGroup =
             popupObject.GetComponent<CanvasGroup>();
 
-        TMP_Text damageText = CreateDamageText(
-            popupRect,
-            damage,
-            showCriticalIcon
-        );
-
-        if (isHeal)
-        {
-            popupObject.name = "HealPopup";
-            damageText.text = $"+{damage}";
-            damageText.color = new Color(0.25f, 1f, 0.35f);
-        }
-
-        Image icon = null;
-
-        if (showCriticalIcon && criticalIcon != null)
-            icon = CreateCriticalIcon(popupRect);
+        TMP_Text damageText = CreateDamageText(popupRect);
+        Image criticalImage = CreateCriticalIcon(popupRect);
+        criticalImage.gameObject.SetActive(false);
 
         DamagePopupUI popupUI =
             popupObject.GetComponent<DamagePopupUI>();
@@ -115,18 +115,33 @@ public class DamagePopupSpawner : MonoBehaviour
             popupRect,
             canvasGroup,
             damageText,
-            icon,
+            criticalImage,
             popupLayer,
             rootCanvas,
-            Camera.main,
-            worldPosition
+            this
         );
+
+        popupObject.SetActive(false);
+        return popupUI;
     }
 
-    private TMP_Text CreateDamageText(
-        RectTransform parent,
-        int damage,
-        bool isHighDamageRoll)
+    public void ReturnToPool(DamagePopupUI popup)
+    {
+        popup.gameObject.SetActive(false);
+
+        if (availablePopups.Count < MaxPooledPopups)
+            availablePopups.Enqueue(popup);
+        else
+            Destroy(popup.gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this)
+            instance = null;
+    }
+
+    private TMP_Text CreateDamageText(RectTransform parent)
     {
         GameObject textObject = new GameObject(
             "DamageText",
@@ -141,13 +156,11 @@ public class DamagePopupSpawner : MonoBehaviour
         textRect.anchorMin = new Vector2(0.5f, 0.5f);
         textRect.anchorMax = new Vector2(0.5f, 0.5f);
         textRect.sizeDelta = new Vector2(150f, 80f);
-        textRect.anchoredPosition =
-            new Vector2(isHighDamageRoll ? 30f : 0f, 0f);
+        textRect.anchoredPosition = Vector2.zero;
 
         TextMeshProUGUI text =
             textObject.GetComponent<TextMeshProUGUI>();
 
-        text.text = damage.ToString();
         text.fontSize = 54f;
         text.fontStyle = FontStyles.Bold;
         text.alignment = TextAlignmentOptions.Center;

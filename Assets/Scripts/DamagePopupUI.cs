@@ -12,6 +12,9 @@ public class DamagePopupUI : MonoBehaviour
     private CanvasGroup canvasGroup;
     private RectTransform popupLayer;
     private Canvas rootCanvas;
+    private TMP_Text damageText;
+    private Image criticalIcon;
+    private DamagePopupSpawner owner;
     private Camera worldCamera;
     private Vector3 worldPosition;
     private Vector2 randomOffset;
@@ -19,17 +22,34 @@ public class DamagePopupUI : MonoBehaviour
     public void Initialize(
         RectTransform rect,
         CanvasGroup group,
-        TMP_Text damageText,
-        Image criticalIcon,
+        TMP_Text text,
+        Image icon,
         RectTransform layer,
         Canvas canvas,
-        Camera camera,
-        Vector3 hitWorldPosition)
+        DamagePopupSpawner popupOwner)
     {
         popupRect = rect;
         canvasGroup = group;
+        damageText = text;
+        criticalIcon = icon;
         popupLayer = layer;
         rootCanvas = canvas;
+        owner = popupOwner;
+    }
+
+    public void Show(int damage, Vector3 hitWorldPosition,
+        bool showCriticalIcon, bool isHeal, Camera camera)
+    {
+        gameObject.name = isHeal ? "HealPopup" : "DamagePopup";
+        damageText.text = isHeal ? $"+{damage}" : damage.ToString();
+        damageText.color = isHeal
+            ? new Color(0.25f, 1f, 0.35f)
+            : Color.white;
+        damageText.rectTransform.anchoredPosition =
+            new Vector2(showCriticalIcon ? 30f : 0f, 0f);
+        criticalIcon.gameObject.SetActive(showCriticalIcon &&
+            criticalIcon.sprite != null);
+
         worldCamera = camera;
         worldPosition = hitWorldPosition;
         randomOffset = new Vector2(
@@ -39,7 +59,11 @@ public class DamagePopupUI : MonoBehaviour
 
         canvasGroup.interactable = false;
         canvasGroup.blocksRaycasts = false;
+        canvasGroup.alpha = 1f;
+        popupRect.localScale = Vector3.one;
+        popupRect.localRotation = Quaternion.identity;
 
+        gameObject.SetActive(true);
         StartCoroutine(PlayAnimation());
     }
 
@@ -54,7 +78,7 @@ public class DamagePopupUI : MonoBehaviour
 
             if (!UpdateScreenPosition(normalizedTime))
             {
-                Destroy(gameObject);
+                owner.ReturnToPool(this);
                 yield break;
             }
 
@@ -72,7 +96,7 @@ public class DamagePopupUI : MonoBehaviour
             yield return null;
         }
 
-        Destroy(gameObject);
+        owner.ReturnToPool(this);
     }
 
     private bool UpdateScreenPosition(float normalizedTime)

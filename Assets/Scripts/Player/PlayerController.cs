@@ -12,8 +12,6 @@ public class PlayerController : MonoBehaviour
 
     [SerializeField] private PlayerDodge playerDodge;
 
-    [SerializeField] private PlayerHealth playerHealth;
-
     [SerializeField] private PlayerHitReaction playerHitReaction;
 
     [SerializeField] private BattleItemUIManager battleItemUIManager;
@@ -23,7 +21,6 @@ public class PlayerController : MonoBehaviour
     private bool useRightAttack = true;
     private bool isDead = false;
 
-    private int currentNormalAttackStateHash = 0;
     private int activeAttackStateHash = 0;
 
     private bool isBusy = false;
@@ -171,8 +168,6 @@ public class PlayerController : MonoBehaviour
         isBusy = true;
         isAttacking = true;
         hasEnteredAttackState = false;
-        currentNormalAttackStateHash = 0;
-
         activeAttackStateHash = useRightAttack
             ? PunchRightHash : PunchLeftHash;
 
@@ -217,29 +212,7 @@ public class PlayerController : MonoBehaviour
                 return;
 
             hasEnteredAttackState = true;
-
-            // 처음 공격 State에 진입
-            if (currentNormalAttackStateHash == 0)
-            {
-                currentNormalAttackStateHash =
-                    stateInfo.shortNameHash;
-            }
-            // Right → Left 또는 Left → Right로 넘어온 경우
-            else if (currentNormalAttackStateHash != stateInfo.shortNameHash)
-            {
-                currentNormalAttackStateHash =
-                    stateInfo.shortNameHash;
-            }
-
             return;
-        }
-
-
-        // 일반 공격에서 다른 State로 완전히 빠져나온 경우
-        if (currentNormalAttackStateHash != 0 &&
-            !animator.IsInTransition(0))
-        {
-            currentNormalAttackStateHash = 0;
         }
 
         // 모든 공격이 끝나 Idle 등으로 복귀
@@ -261,7 +234,6 @@ public class PlayerController : MonoBehaviour
 
         isDead = true;
 
-        ResetAttackChain(); //연속공격 끊김
         playerShield.StopGuard(); //쉴드 중지
         playerDodge.CancelDodge();   // 추가
 
@@ -277,21 +249,11 @@ public class PlayerController : MonoBehaviour
         animator.SetTrigger(DieHash);
     }
 
-    private void ResetAttackChain()
-    {
-        currentNormalAttackStateHash = 0;
-
-        animator.ResetTrigger(AttackRightHash);
-        animator.ResetTrigger(AttackLeftHash);
-    }
-
     private void CancelAttack()
     {
         isAttacking = false;
         hasEnteredAttackState = false;
         activeAttackStateHash = 0;
-        currentNormalAttackStateHash = 0;
-
         animator.ResetTrigger(AttackRightHash);
         animator.ResetTrigger(AttackLeftHash);
     }

@@ -431,15 +431,6 @@ public class PlayerInventoryManager : MonoBehaviour
     // Item
     // =========================
 
-    // 일반 아이템 보유 여부 확인
-    public bool HasItem(string itemId)
-    {
-        return ownedItems.Exists(
-            item => item.itemId == itemId
-        );
-    }
-
-
     // 일반 아이템 추가
     public void AddItem(string itemId, int amount = 1)
     {

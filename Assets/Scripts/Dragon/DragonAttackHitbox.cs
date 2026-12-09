@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class DragonAttackHitbox : MonoBehaviour
@@ -19,6 +20,15 @@ public class DragonAttackHitbox : MonoBehaviour
     private float minimumHitAngle;
     private float maximumHitAngle;
     private bool dodgeAvoidsAttack;
+    private readonly Dictionary<Collider, PlayerReferences> playerReferences =
+        new Dictionary<Collider, PlayerReferences>();
+
+    private struct PlayerReferences
+    {
+        public PlayerHealth Health;
+        public PlayerShield Shield;
+        public PlayerDodge Dodge;
+    }
 
     public void SetAttackArc(
         Transform center,
@@ -48,6 +58,7 @@ public class DragonAttackHitbox : MonoBehaviour
     private void OnEnable()
     {
         hasHitPlayer = false;
+        playerReferences.Clear();
     }
 
     private void OnTriggerEnter(Collider other)
@@ -80,18 +91,14 @@ public class DragonAttackHitbox : MonoBehaviour
         if (hasHitPlayer)
             return;
 
-        PlayerHealth playerHealth =
-            other.GetComponentInParent<PlayerHealth>();
-
-        PlayerShield playerShield =
-            other.GetComponentInParent<PlayerShield>();
+        PlayerReferences player = GetPlayerReferences(other);
+        PlayerHealth playerHealth = player.Health;
 
         if (playerHealth == null)
             return;
 
         // 쉴드가 켜져 있는 동안은 계속 막힘
-        if (playerShield != null &&
-            playerShield.IsGuarding)
+        if (player.Shield != null && player.Shield.IsGuarding)
         {
             return;
         }
@@ -106,15 +113,15 @@ public class DragonAttackHitbox : MonoBehaviour
         if (hasHitPlayer)
             return;
 
-        PlayerHealth playerHealth =
-            other.GetComponentInParent<PlayerHealth>();
+        PlayerReferences player = GetPlayerReferences(other);
+        PlayerHealth playerHealth = player.Health;
 
         if (playerHealth == null)
             return;
 
         if (dodgeAvoidsAttack)
         {
-            PlayerDodge dodge = playerHealth.GetComponent<PlayerDodge>();
+            PlayerDodge dodge = player.Dodge;
             if (dodge != null && dodge.IsEvadingHorn)
                 return;
         }
@@ -138,5 +145,21 @@ public class DragonAttackHitbox : MonoBehaviour
         Debug.Log($"Dragon hitbox hit player: {gameObject.name}", this);
 #endif
         playerHealth.TakeDamage(damage,PlayerHealth.HitType.Claw);
+    }
+
+    private PlayerReferences GetPlayerReferences(Collider other)
+    {
+        if (playerReferences.TryGetValue(other, out PlayerReferences player))
+            return player;
+
+        player.Health = other.GetComponentInParent<PlayerHealth>();
+        if (player.Health != null)
+        {
+            player.Shield = other.GetComponentInParent<PlayerShield>();
+            player.Dodge = player.Health.GetComponent<PlayerDodge>();
+            playerReferences.Add(other, player);
+        }
+
+        return player;
     }
 }
